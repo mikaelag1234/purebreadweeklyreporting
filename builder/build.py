@@ -140,6 +140,11 @@ for r in items:
     tagged.append(dict(week=r['week'], store=r['store'], item=r['item'], campaign=hit['campaign'] if hit else 'Other holiday',
                        plan_item=hit['item'] if hit else '', sales=r['sales'], units=r['units']))
 
+# The holiday menu launched at every store on Dec 1; Purebread 5th started early, on Nov 16.
+# Stray holiday sales at other stores before their Dec 1 launch week are left out.
+_launch = lambda st: '2026-11-16' if st == 'Purebread 5th' else '2026-11-30'
+tagged = [r for r in tagged if not (r['campaign'] in ('Holiday features', 'Holiday drinks') and '2026-11-01' <= r['week'] < _launch(r['store']))]
+
 # Campaign week: the selected week if complete, otherwise the week before.
 CW = add(WK, -7) if THROUGH < add(WK, 6) else WK
 
@@ -372,8 +377,8 @@ rev.append('</div></section>')
 # Campaign tab
 cam = []
 show_todate = True
-cards = [('Holiday features', 'Holiday features', 'units since Nov 16', share('Holiday features', None, start_of('Holiday features', '2026-11-16'))),
-         ('Holiday drinks', 'Holiday drinks', 'units since Nov 16', share('Holiday drinks', None, start_of('Holiday drinks', '2026-11-16'))),
+cards = [('Holiday features', 'Holiday features', 'units since Dec 1 (E 5th since Nov 16)', share('Holiday features', None, start_of('Holiday features', '2026-11-16'))),
+         ('Holiday drinks', 'Holiday drinks', 'units since Dec 1 (E 5th since Nov 16)', share('Holiday drinks', None, start_of('Holiday drinks', '2026-11-16'))),
          ('Nitro, E 5th', 'Nitro Purebread E 5th', 'units since launch', share('Nitro', 'Purebread 5th', '2026-11-16')),
          ('Nitro, Whistler Village', 'Nitro Purebread Whistler Village', 'units since Dec 15', share('Nitro', 'Purebread Whistler Village', '2026-12-15')),
          ('Roasted Tomato Soup, E 5th', 'Soup', 'units since launch', share('Soup', 'Purebread 5th', start_of('Soup', '2026-12-14')))]
@@ -388,8 +393,8 @@ gcols = [('Item', 'item', 'text', None), ('Where this week', 'where', 'text', No
          ('Status', 'status', 'text', None), ('Units', 'wk_units', 'num', None), ('Target', 'wk_target', 'num', None), ('Sales', 'wk_sales', 'money', None),
          ('WoW $', 'wow_d', 'smoney', 'up'), ('WoW %', 'wow_p', 'spct', 'up')]
 def card(title, hint, tbl): return f'<div class="card"><h2 class="h">{e(title)}</h2><p class="hint">{e(hint)}</p>{tbl}</div>'
-cam.append(card('Holiday drinks', 'Caramel Brulee Latte and Toasted Marshmallow Mocha, all stores from Dec 1.', table([('Drink',) + gcols[0][1:]] + gcols[1:], drinks)))
-cam.append(card('Holiday features', 'The 11 holiday menu items, all stores from Dec 1.', table(gcols, features)))
+cam.append(card('Holiday drinks', 'Caramel Brulee Latte and Toasted Marshmallow Mocha, all stores from Dec 1 (Purebread E 5th from Nov 16).', table([('Drink',) + gcols[0][1:]] + gcols[1:], drinks)))
+cam.append(card('Holiday features', 'The 11 holiday menu items, all stores from Dec 1 (Purebread E 5th from Nov 16).', table(gcols, features)))
 ncols = [('Store', 'store', 'text', None), ('Launch', 'launch', 'text', None), ('Goal units', 'goal', 'num', None), ('Actual units', 'to_date_units', 'num', None),
          ('% of goal', 'pct', 'pct', None), ('Sales', 'to_date_sales', 'money', None), ('vs goal', 'gap', 'snum', 'up'), ('Status', 'status', 'text', None),
          ('Units', 'wk_units', 'num', None), ('Target', 'wk_target', 'num', None), ('Sales', 'wk_sales', 'money', None), ('WoW $', 'wow_d', 'smoney', 'up'),
