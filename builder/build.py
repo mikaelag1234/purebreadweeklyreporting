@@ -285,7 +285,7 @@ def fmt_snum(v): return 'n/a' if v is None else ('+' if v > 0 else '-' if v < 0 
 F = dict(money=fmt_money, smoney=fmt_smoney, pct=fmt_pct, spct=fmt_spct, num=fmt_num, snum=fmt_snum, text=lambda v: '' if v is None else str(v))
 e = html.escape
 def tone(v, good='up'):
-    if v is None or v == 0 or not good: return ''
+    if v is None or v == 0 or not good or good == 'dash': return ''
     better = v < 0 if good == 'down' else v > 0
     return ' class="up"' if better else ' class="down"'
 def val(v, fmt, good=None, blank=False):
@@ -336,7 +336,7 @@ def table(cols, rows, total_row=None, cls='detail'):
         h.append('<tr class="total">' if (r is total_row or r.get('total')) else '<tr>')
         for i, (lab_, k, f, g) in enumerate(cols):
             v = r.get(k)
-            h.append(f'<td class="{"name" if i == 0 else ""}">' + (e(str(v)) if f == 'text' else (val(v, f, g) if v is not None else '')) + '</td>')
+            h.append(f'<td class="{"name" if i == 0 else ""}">' + (e(str(v)) if f == 'text' else (val(v, f, g) if v is not None else ('—' if g == 'dash' else ''))) + '</td>')
         h.append('</tr>')
     h.append('</tbody></table></div>')
     return ''.join(h)
@@ -395,9 +395,9 @@ gcols = [('Item', 'item', 'text', None), ('Where this week', 'where', 'text', No
 def card(title, hint, tbl): return f'<div class="card"><h2 class="h">{e(title)}</h2><p class="hint">{e(hint)}</p>{tbl}</div>'
 cam.append(card('Holiday drinks', 'Caramel Brulee Latte and Toasted Marshmallow Mocha, all stores from Dec 1 (Purebread E 5th from Nov 16).', table([('Drink',) + gcols[0][1:]] + gcols[1:], drinks)))
 cam.append(card('Holiday features', 'The 11 holiday menu items, all stores from Dec 1 (Purebread E 5th from Nov 16).', table(gcols, features)))
-ncols = [('Store', 'store', 'text', None), ('Launch', 'launch', 'text', None), ('Goal units', 'goal', 'num', None), ('Actual units', 'to_date_units', 'num', None),
+ncols = [('Store', 'store', 'text', None), ('Launch', 'launch', 'text', None), ('Goal units', 'goal', 'num', 'dash'), ('Actual units', 'to_date_units', 'num', None),
          ('% of goal', 'pct', 'pct', None), ('Sales', 'to_date_sales', 'money', None), ('vs goal', 'gap', 'snum', 'up'), ('Status', 'status', 'text', None),
-         ('Units', 'wk_units', 'num', None), ('Target', 'wk_target', 'num', None), ('Sales', 'wk_sales', 'money', None), ('WoW $', 'wow_d', 'smoney', 'up'),
+         ('Units', 'wk_units', 'num', None), ('Target', 'wk_target', 'num', 'dash'), ('Sales', 'wk_sales', 'money', None), ('WoW $', 'wow_d', 'smoney', 'up'),
          ('WoW %', 'wow_p', 'spct', 'up'), ('Share of store sales', 'share_of_store', 'pct', None)]
 cam.append(card('Nitro Salted Brown Butter Oat Latte', 'Purebread E 5th launched Nov 16 and shows what the drink is pulling. Whistler Village launches Tue Dec 15; until then its row shows the launch week goal (Dec 15 to 20).', table(ncols, nitro)))
 cam.append(card('Roasted Tomato Soup', 'Purebread E 5th only, starting Mon Dec 14. Goal units use the target of 30 a day (210 a week), with a floor of 20 and a stretch of 45 a day, set against P5\'s 48 sandwiches a day.', table(gcols, soup)))
