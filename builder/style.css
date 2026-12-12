@@ -23,7 +23,8 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: -a
 .stat-l { font-weight: 600; }
 .stat-v { font-size: clamp(26px, 3.4vw, 34px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .stat-n { color: var(--muted); font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums; }
-.bars { display: grid; }
+.bars { display: grid; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.bars .brow { min-width: 640px; }
 .brow { display: grid; grid-template-columns: minmax(70px,1fr) minmax(90px,1.1fr) minmax(90px,2.6fr) minmax(60px,.8fr) minmax(56px,.7fr); gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .bhead { color: var(--muted); font-size: 13px; padding: 6px 0; }
 .bhead span:nth-child(n+4), .bpct { text-align: right; }
