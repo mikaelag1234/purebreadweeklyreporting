@@ -70,3 +70,5 @@ tr.ex td { color: var(--muted); font-style: italic; }
 .extag { display: inline-block; font-style: normal; font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; margin-right: 6px; }
 .empty { color: var(--muted); margin: 0; }
 .note { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0; padding: 0 clamp(16px, 3vw, 40px) 32px; }
+
+.bsub { display: block; font-size: 13px; font-weight: 400; }

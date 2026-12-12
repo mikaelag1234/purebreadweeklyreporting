@@ -80,6 +80,7 @@ for store, name, push in STORES:
                      txn=o, txn_lw=olw, txn_ly=oly, txn_wow_p=pct(o, olw), txn_yoy_p=pct(o, oly),
                      labour=r0(loaded) if loaded is not None else None,
                      labour_pct=r1(loaded / sL * 100) if loaded is not None and sL else None,
+                     labour_vs_target=r0(loaded - 0.2 * sL) if loaded is not None and sL else None,
                      labour_sales=r0(sL), labour_days=len(ld), days=n))
 rank.sort(key=lambda r: -r['sales'])
 
@@ -90,7 +91,8 @@ labRows = [r for r in rank if r['labour'] is not None]
 labT = sum(r['labour'] for r in labRows); labS = sum(r['labour_sales'] for r in labRows)
 total = dict(sales=s, sales_lw=slw, wow_d=s - slw, wow_p=pct(s, slw), sales_ly=sly, yoy_d=s - sly, yoy_p=pct(s, sly),
              target=t or None, vs_target_d=(s - t) if t else None, vs_target_p=pct(s, t) if t else None,
-             txn=o, txn_wow_p=pct(o, olw), txn_yoy_p=pct(o, oly),
+             txn=o, txn_wow=o - olw, txn_yoy=o - oly, txn_wow_p=pct(o, olw), txn_yoy_p=pct(o, oly),
+             labour_vs_target=r0(labT - 0.2 * labS) if labRows and labS else None,
              labour=labT if labRows else None, labour_pct=r1(labT / labS * 100) if labRows and labS else None,
              labour_sales=labS, labour_days=max([r['labour_days'] for r in rank] + [0]))
 
@@ -121,7 +123,8 @@ base = total['labour_sales'] if len(d1) == total['labour_days'] and total['labou
 def shop_sum(a, b, pick=None): return sum(v[0] for d, v in shop.items() if a <= d <= b and (not pick or pick(d)))
 sh_s = shop_sum(WK, pend); sh_lw = shop_sum(LW, add(LW, pn - 1)); sh_L = shop_sum(WK, pend, lambda d: d in d1)
 sh_o = sum(v[1] for d, v in shop.items() if WK <= d <= pend)
-prod = dict(sales=total['sales'], vs_target_p=total['vs_target_p'], wow_p=total['wow_p'],
+prod = dict(sales=total['sales'], vs_target_p=total['vs_target_p'], wow_p=total['wow_p'], vs_target_d=total['vs_target_d'], wow_d=total['wow_d'],
+            labour_vs_target=r0(L - 0.15 * base) if L is not None and base else None,
             labour=r0(L) if L is not None else None, hours=r0(hrs) if d1 else None,
             labour_pct=r1(L / base * 100) if L is not None and base else None,
             labour_pct_lw=r1(Llw / total['sales_lw'] * 100) if Llw is not None and total['sales_lw'] else None,
@@ -300,8 +303,8 @@ rev.append('<section class="sec"><h2>How the week went</h2><p class="lede">All s
 rev.append(stat('Sales', fmt_money(total['sales']), sales_line))
 rev.append(stat('Against target', val(total['vs_target_p'], 'spct', 'up'), val(total['vs_target_d'], 'smoney', 'up') + ' vs ' + fmt_money(total['target'])))
 rev.append(stat('vs last year', val(total['yoy_p'], 'spct', 'up'), val(total['yoy_d'], 'smoney', 'up') + ' vs ' + fmt_money(total['sales_ly'])))
-rev.append(stat('Store labour', fmt_pct(total['labour_pct']), fmt_money(total['labour']) + ' loaded labour, target 20%'))
-rev.append(stat('Guest transactions', fmt_num(total['txn']), val(total['txn_wow_p'], 'spct', 'up') + ' vs the week before, ' + val(total['txn_yoy_p'], 'spct', 'up') + ' vs last year'))
+rev.append(stat('Store labour', fmt_pct(total['labour_pct']), fmt_money(total['labour']) + ' loaded labour, ' + val(total['labour_vs_target'], 'smoney', 'down') + ' vs the 20% target'))
+rev.append(stat('Guest transactions', fmt_num(total['txn']), val(total['txn_wow_p'], 'spct', 'up') + ' (' + val(total['txn_wow'], 'snum', 'up') + ') vs the week before, ' + val(total['txn_yoy_p'], 'spct', 'up') + ' (' + val(total['txn_yoy'], 'snum', 'up') + ') vs last year'))
 rev.append('</div></section>')
 
 # store bars
@@ -311,8 +314,8 @@ for r in rank:
     p = (r['sales'] / r['target'] * 100) if r['target'] else 0
     w_ = min(p, 125) / 125 * 100
     rev.append(f'<div class="brow"><span class="bname">{e(r["name"])}</span><span><b>{fmt_money(r["sales"])}</b><small>of {fmt_money(r["target"])}</small></span>'
-               f'<span class="track"><i style="width:{w_:.1f}%"></i><em></em></span><span class="bpct">{val(r["vs_target_p"], "spct", "up")}</span>'
-               f'<span class="bpct"><span{tone(None if r["labour_pct"] is None else 20 - r["labour_pct"])}>{fmt_pct(r["labour_pct"])}</span></span></div>')
+               f'<span class="track"><i style="width:{w_:.1f}%"></i><em></em></span><span class="bpct">{val(r["vs_target_p"], "spct", "up")}<small class="bsub">{val(r["vs_target_d"], "smoney", "up")}</small></span>'
+               f'<span class="bpct"><span{tone(None if r["labour_pct"] is None else 20 - r["labour_pct"])}>{fmt_pct(r["labour_pct"])}</span><small class="bsub">{val(r["labour_vs_target"], "smoney", "down") + " vs 20%" if r["labour_vs_target"] is not None else ""}</small></span></div>')
 rev.append('</div></section>')
 
 # detail table
@@ -360,8 +363,8 @@ rev.append('<section class="sec"><h2>Week by week</h2><p class="lede">All seven 
 
 # production
 rev.append('<section class="sec"><h2>Production</h2><p class="lede">Production sales are all seven stores\' sales, the same basis Push uses. Labour includes vacation pay plus employer CPP, EI and WCB, against the 15% production target.</p><div class="stats">')
-rev.append(stat('Sales (7 stores)', fmt_money(prod['sales']), val(prod['vs_target_p'], 'spct', 'up') + ' vs target, ' + val(prod['wow_p'], 'spct', 'up') + ' vs the week before (with Shopify ' + fmt_money(prod['sales_with_shop']) + ')'))
-rev.append(stat('Production labour', fmt_pct(prod['labour_pct']), fmt_money(prod['labour']) + ' loaded, target 15% (week before ' + fmt_pct(prod['labour_pct_lw']) + '; with Shopify ' + fmt_pct(prod['labour_pct_with_shop']) + ')'))
+rev.append(stat('Sales (7 stores)', fmt_money(prod['sales']), val(prod['vs_target_p'], 'spct', 'up') + ' (' + val(prod['vs_target_d'], 'smoney', 'up') + ') vs target, ' + val(prod['wow_p'], 'spct', 'up') + ' (' + val(prod['wow_d'], 'smoney', 'up') + ') vs the week before (with Shopify ' + fmt_money(prod['sales_with_shop']) + ')'))
+rev.append(stat('Production labour', fmt_pct(prod['labour_pct']), fmt_money(prod['labour']) + ' loaded, ' + val(prod['labour_vs_target'], 'smoney', 'down') + ' vs the 15% target (week before ' + fmt_pct(prod['labour_pct_lw']) + '; with Shopify ' + fmt_pct(prod['labour_pct_with_shop']) + ')'))
 rev.append(stat('Labour hours', fmt_num(prod['hours']), 'From Push'))
 rev.append(stat('Shopify sales', fmt_money(prod['shop']), val(prod['shop_wow_p'], 'spct', 'up') + ' vs the week before (' + val(prod['shop_wow_d'], 'smoney', 'up') + '), ' + fmt_num(prod['shop_orders']) + ' orders'))
 rev.append('</div></section>')
