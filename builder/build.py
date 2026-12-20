@@ -146,7 +146,7 @@ _launch = lambda st: '2026-11-16' if st == 'Purebread 5th' else '2026-11-30'
 tagged = [r for r in tagged if not (r['campaign'] in ('Holiday features', 'Holiday drinks') and '2026-11-01' <= r['week'] < _launch(r['store']))]
 
 # Campaign week: the selected week if complete, otherwise the week before.
-CW = add(WK, -7) if THROUGH < add(WK, 6) else WK
+CW = WK  # campaign tables show the current week, live through today
 
 def phases(g):
     out = []
@@ -163,7 +163,7 @@ def exp_(g, d):
     return tot
 
 def item_goals(campaigns, total_label):
-    wk = CW; end_, prev, lw = add(wk, 6), add(wk, -1), add(wk, -7)
+    wk = CW; end_, prev, lw = min(add(wk, 6), TODAY), add(wk, -1), add(wk, -7)
     gs = [g for g in goals if g['campaign'] in campaigns]
     def mk(label, lst, in_total):
         starts = sorted(g['p1_start'] for g in lst if g.get('p1_start'))
@@ -213,15 +213,21 @@ features = item_goals(['Holiday features'], 'All holiday features')
 soup = [dict(r, item='Roasted Tomato Soup') for r in item_goals(['Soup'], None)]
 
 NITRO_STORES = [dict(store='Purebread 5th', name='Purebread E 5th', launch='2026-11-16', weekday=0, weekend=0),
-                dict(store='Purebread Whistler Village', name='Purebread Whistler Village', launch='2026-12-15', weekday=155, weekend=235)]
+                # Whistler goals (Dec 20): Goal 1, 200 a week through Dec 31; Goal 2, 300 a week through Jan 31. Spread evenly by day.
+                dict(store='Purebread Whistler Village', name='Purebread Whistler Village', launch='2026-12-15', weekday=0, weekend=0,
+                     weekly=[('2026-12-31', 200), ('2027-01-31', 300), ('2099-12-31', 300)])]
 def nitro_goal(s_, frm, to):
-    if not s_['weekday'] or not s_['launch']: return None
+    if not s_['launch'] or (not s_['weekday'] and not s_.get('weekly')): return None
     tot = 0; d = s_['launch'] if frm < s_['launch'] else frm
     while d <= to:
-        tot += s_['weekend'] if D.date.fromisoformat(d).weekday() >= 5 else s_['weekday']; d = add(d, 1)
-    return tot
+        if s_.get('weekly'):
+            tot += next(per for until, per in s_['weekly'] if d <= until) / 7
+        else:
+            tot += s_['weekend'] if D.date.fromisoformat(d).weekday() >= 5 else s_['weekday']
+        d = add(d, 1)
+    return round(tot)
 nitro = []
-wk = CW; nend, nlw = add(wk, 6), add(wk, -7)
+wk = CW; nend, nlw = min(add(wk, 6), TODAY), add(wk, -7)
 for s_ in NITRO_STORES:
     rows = [r for r in tagged if r['campaign'] == 'Nitro' and r['store'] == s_['store']]
     launch = s_['launch']; lmon = mon(launch)
@@ -387,7 +393,7 @@ for lab_, key, unit, sh in cards:
     sv, uv = now.get(key, (0, 0))
     cam.append(f'<div><div class="label">{e(lab_)}</div><div class="big">{fmt_money(sv)}</div><div class="delta">{fmt_num(uv)} {unit}</div><div class="impact">{e(sh)}</div></div>')
 cam.append('</div></div>')
-cam.append(f'<p class="hint">The tables below report on the full week of {short(CW)} to {short(add(CW, 6))}, {add(CW, 6)[:4]}, until the current week is done. Each campaign table shows units sold to date against goal, where we should be by now if sales were spread evenly across the campaign dates, and the selected week against its share of the goal.</p>')
+cam.append(f'<p class="hint">The tables below report on the week of {short(CW)} to {short(add(CW, 6))}, {add(CW, 6)[:4]}, through {short(TODAY)}; goals are counted through today. Each campaign table shows units sold to date against goal, where we should be by now if sales were spread evenly across the campaign dates, and the selected week against its share of the goal.</p>')
 gcols = [('Item', 'item', 'text', None), ('Where this week', 'where', 'text', None), ('Goal units', 'goal', 'num', None), ('Actual units', 'to_date', 'num', None),
          ('% of goal', 'pct', 'pct', None), ('Sales', 'to_date_sales', 'money', None), ('Expected by now', 'expected', 'num', None), ('vs pace', 'gap', 'snum', 'up'),
          ('Status', 'status', 'text', None), ('Units', 'wk_units', 'num', None), ('Target', 'wk_target', 'num', None), ('Sales', 'wk_sales', 'money', None),
@@ -399,7 +405,7 @@ ncols = [('Store', 'store', 'text', None), ('Launch', 'launch', 'text', None), (
          ('% of goal', 'pct', 'pct', None), ('Sales', 'to_date_sales', 'money', None), ('vs goal', 'gap', 'snum', 'up'), ('Status', 'status', 'text', None),
          ('Units', 'wk_units', 'num', None), ('Target', 'wk_target', 'num', 'dash'), ('Sales', 'wk_sales', 'money', None), ('WoW $', 'wow_d', 'smoney', 'up'),
          ('WoW %', 'wow_p', 'spct', 'up'), ('Share of store sales', 'share_of_store', 'pct', None)]
-cam.append(card('Nitro Salted Brown Butter Oat Latte', 'Purebread E 5th launched Nov 16 and shows what the drink is pulling. Whistler Village launches Tue Dec 15; until then its row shows the launch week goal (Dec 15 to 20).', table(ncols, nitro)))
+cam.append(card('Nitro Salted Brown Butter Oat Latte', 'Purebread E 5th launched Nov 16 and shows what the drink is pulling. Whistler Village launched Tue Dec 15. Its goals: Goal 1, 200 Nitros a week (about 30 a day) by Dec 31, adding about $1,580 a week to the coffee bar for about $9,750 (+19% on the $8,174 weekly baseline). Goal 2, 300 a week (about 45 a day) by Jan 31, adding about $2,370 for about $10,540 (+29%). Baseline is average weekly Coffee and Specialty Beverages sales, Nov 16 to Dec 13; added sales assume about $7.90 a Nitro. Goal units spread each week\'s goal evenly by day.', table(ncols, nitro)))
 cam.append(card('Roasted Tomato Soup', 'Purebread E 5th only, starting Mon Dec 14. Goal units use the target of 30 a day (210 a week), with a floor of 20 and a stretch of 45 a day, set against P5\'s 48 sandwiches a day.', table(gcols, soup)))
 
 # Wins and actions tab
