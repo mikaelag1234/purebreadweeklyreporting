@@ -434,7 +434,7 @@ for i, h in enumerate(hl[:5]):
     if h['prog'] is not None:
         mxv = max(1.25, h['prog'] * 1.05)
         bar = f'<div class="hl-bar"><i data-w="{min(h["prog"] / mxv, 1) * 100:.1f}"></i><em style="left:{100 / mxv:.1f}%"></em></div>'
-    hlh.append(f'<div class="hl{" hl-lead" if i == 0 else ""}{" hl-hit" if (h["prog"] or 0) >= 1 else ""}"><div class="hl-top"><span class="hl-n">{i + 1:02d}</span><span class="hl-l">{e(h["label"])}</span><span class="hl-badge">{"Win" if h["good"] else "Watch"}</span></div>'
+    hlh.append(f'<div class="hl{" hl-lead" if i == 0 else ""}{" hl-hit" if (h["prog"] or 0) >= 1 else ""}"><div class="hl-top"><span class="hl-n">{i + 1:02d}</span><span class="hl-l">{e(h["label"])}</span></div>'
                f'<div class="hl-big{"" if h["good"] else " down"}" data-count="{e(h["big"])}">{e(h["big"])}</div>{bar}<div class="hl-sub">{e(h["sub"])}</div></div>')
 hlh.append('</div></section>')
 
