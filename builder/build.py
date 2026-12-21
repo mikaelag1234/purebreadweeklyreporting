@@ -428,7 +428,7 @@ if _ig:
     hl.append(dict(key='instagram', label='Instagram', big=f"+{_m.group(1)}%" if _m else 'Win', sub=_ig[0]['win'], good=True, prog=None))
 _order = ['nitro5', 'drinks', 'whistler', 'instagram', 'catering']
 hl.sort(key=lambda h: _order.index(h['key']))
-hlh = ['<section class="sec"><h2>Team highlights</h2><p class="lede">Five wins worth calling out this week.</p><div class="hls">']
+hlh = ['<section class="sec"><h2>Sales highlights</h2><p class="lede">Five wins worth calling out this week.</p><div class="hls">']
 for i, h in enumerate(hl[:5]):
     bar = ''
     if h['prog'] is not None:
