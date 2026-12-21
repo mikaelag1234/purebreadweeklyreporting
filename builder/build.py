@@ -408,6 +408,34 @@ ncols = [('Store', 'store', 'text', None), ('Launch', 'launch', 'text', None), (
 cam.append(card('Nitro Salted Brown Butter Oat Latte', 'Purebread E 5th launched Nov 16 and shows what the drink is pulling. Whistler Village launched Tue Dec 15. Its goals: Goal 1, 200 Nitros a week (about 30 a day) by Dec 31, adding about $1,580 a week to the coffee bar for about $9,750 (+19% on the $8,174 weekly baseline). Goal 2, 300 a week (about 45 a day) by Jan 31, adding about $2,370 for about $10,540 (+29%). Baseline is average weekly Coffee and Specialty Beverages sales, Nov 16 to Dec 13; added sales assume about $7.90 a Nitro. Goal units spread each week\'s goal evenly by day.', table(ncols, nitro)))
 cam.append(card('Roasted Tomato Soup', 'Purebread E 5th only, starting Mon Dec 14. Goal units use the target of 30 a day (210 a week), with a floor of 20 and a stretch of 45 a day, set against P5\'s 48 sandwiches a day.', table(gcols, soup)))
 
+# Highlights tab: five headline wins
+hl = []
+_ws = NITRO_STORES[1]
+_u = sum(r['units'] for r in tagged if r['campaign'] == 'Nitro' and r['store'] == _ws['store'] and r['week'] >= mon(_ws['launch']))
+_g = nitro_goal(_ws, _ws['launch'], yesterday)
+if _g: hl.append(dict(key='whistler', label='Nitro at Whistler Village', big=fmt_num(_u), sub=f"{round(_u / _g * 100)}% of goal since the Dec 15 launch ({fmt_num(_g)} goal through yesterday, 200 a week)", good=_u >= _g, prog=_u / _g))
+_dt = next((r for r in drinks if r.get('total')), None)
+if _dt and _dt['goal']: hl.append(dict(key='drinks', label='Holiday drinks', big=fmt_pct(_dt['pct']), sub=f"of the season goal: {fmt_num(_dt['to_date'])} sold against {fmt_num(_dt['goal'])} ({fmt_money(_dt['to_date_sales'])})", good=_dt['pct'] >= 100, prog=_dt['pct'] / 100))
+_sh = share('Nitro', 'Purebread 5th', '2026-11-16'); _n5 = now.get('Nitro Purebread E 5th', (0, 0))
+if '%' in _sh: hl.append(dict(key='nitro5', label='Nitro at Mount Pleasant', big=_sh.split(' ')[0], sub=f"of E 5th sales since the Nov 16 launch: {fmt_num(_n5[1])} Nitros, {fmt_money(_n5[0])}", good=True, prog=None))
+_hf = now.get('Holiday features', (0, 0))
+hl.append(dict(key='features', label='Holiday features', big=fmt_money(_hf[0]), sub=f"in sales to date across all stores, {fmt_num(_hf[1])} items (E 5th from Nov 16, all stores from Dec 1)", good=True, prog=None))
+_ig = sorted([r for r in load('wins_public.json', wins) if r.get('area') == 'Marketing' and 'instagram' in r.get('win', '').lower()], key=lambda r: r.get('week', ''), reverse=True)
+if _ig:
+    _m = re.search(r'views up (\d+)%', _ig[0]['win'], re.I)
+    hl.append(dict(key='instagram', label='Instagram', big=f"+{_m.group(1)}%" if _m else 'Win', sub=_ig[0]['win'], good=True, prog=None))
+_order = ['nitro5', 'drinks', 'features', 'instagram', 'whistler']
+hl.sort(key=lambda h: _order.index(h['key']))
+hlh = ['<section class="sec"><h2>Team highlights</h2><p class="lede">Five wins worth calling out this week.</p><div class="hls">']
+for i, h in enumerate(hl[:5]):
+    bar = ''
+    if h['prog'] is not None:
+        mxv = max(1.25, h['prog'] * 1.05)
+        bar = f'<div class="hl-bar"><i data-w="{min(h["prog"] / mxv, 1) * 100:.1f}"></i><em style="left:{100 / mxv:.1f}%"></em></div>'
+    hlh.append(f'<div class="hl{" hl-lead" if i == 0 else ""}{" hl-hit" if (h["prog"] or 0) >= 1 else ""}"><div class="hl-top"><span class="hl-n">{i + 1:02d}</span><span class="hl-l">{e(h["label"])}</span><span class="hl-badge">{"Win" if h["good"] else "Watch"}</span></div>'
+               f'<div class="hl-big{"" if h["good"] else " down"}" data-count="{e(h["big"])}">{e(h["big"])}</div>{bar}<div class="hl-sub">{e(h["sub"])}</div></div>')
+hlh.append('</div></section>')
+
 # Wins and actions tab
 EX = {
     'Operations': ([dict(win='Broadway held labour at 19.2% through the holiday rush', store='Purebread Broadway')],
@@ -447,8 +475,9 @@ page = f'''<!DOCTYPE html>
 <body><div class="pb">
 <header class="band"><div class="band-top"><img class="logo" src="data:image/png;base64,{logo}" alt="purebread."><span class="band-right">Head Office Weekly Reporting, FY 2026/27</span></div>
 <h1 class="hero">Week of {short(WK)}</h1><p class="hero-sub">{e(week_sub)}</p>
-<nav class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-tab="weekly">Revenue/Labour</button><button class="tab" role="tab" aria-selected="false" data-tab="marketing">Ongoing Campaigns</button><button class="tab" role="tab" aria-selected="false" data-tab="actions">Wins and Actions</button></nav></header>
-<main class="panel" id="weekly">{''.join(rev)}</main>
+<nav class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-tab="highlights">Highlights</button><button class="tab" role="tab" aria-selected="false" data-tab="weekly">Revenue/Labour</button><button class="tab" role="tab" aria-selected="false" data-tab="marketing">Ongoing Campaigns</button><button class="tab" role="tab" aria-selected="false" data-tab="actions">Wins and Actions</button></nav></header>
+<main class="panel" id="highlights">{''.join(hlh)}</main>
+<main class="panel" id="weekly" hidden>{''.join(rev)}</main>
 <main class="panel" id="marketing" hidden>{''.join(cam)}</main>
 <main class="panel" id="actions" hidden>{''.join(win)}</main>
 <p class="note">Net sales are Square's net sales (after discounts, comps and returns, before tax and tips). Sales targets are the FY27 monthly projections used on the Purebread Reporting page, split evenly across the days of each month. Labour comes from the daily Push reports (vacation pay included) with employer CPP 5.07%, EI 2.28% and WCB 1.35% added on top. Updated {short(TODAY)}, {TODAY[:4]}.</p>
@@ -458,6 +487,14 @@ document.querySelectorAll('.tab').forEach(function (b) {{ b.addEventListener('cl
   document.querySelectorAll('.tab').forEach(function (x) {{ x.setAttribute('aria-selected', String(x === b)); }});
   document.querySelectorAll('.panel').forEach(function (p) {{ p.hidden = p.id !== b.dataset.tab; }});
 }}); }});
+var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(n) {{ var t = n.dataset.count, m = /^([^\d]*)([\d,]+(?:\.\d+)?)(.*)$/.exec(t); if (!m || reduce) return;
+  var tg = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, t0 = performance.now();
+  (function step(now) {{ var k = Math.min(1, (now - t0) / 900), v = tg * (1 - Math.pow(1 - k, 3));
+    n.textContent = m[1] + v.toLocaleString('en-CA', {{minimumFractionDigits: dec, maximumFractionDigits: dec}}) + m[3]; if (k < 1) requestAnimationFrame(step); }})(t0); }}
+function play() {{ document.querySelectorAll('[data-count]').forEach(countUp); document.querySelectorAll('.hl-bar i').forEach(function (i) {{ i.style.width = '0'; requestAnimationFrame(function () {{ requestAnimationFrame(function () {{ i.style.width = i.dataset.w + '%'; }}); }}); }}); }}
+play();
+document.querySelector('[data-tab="highlights"]').addEventListener('click', play);
 </script></body></html>'''
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, 'index.html'), 'w').write(page)
