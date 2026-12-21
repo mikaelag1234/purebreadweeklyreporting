@@ -418,15 +418,11 @@ _dt = next((r for r in drinks if r.get('total')), None)
 if _dt and _dt['goal']: hl.append(dict(key='drinks', label='Holiday drinks', big=fmt_pct(_dt['pct']), sub=f"of the season goal: {fmt_num(_dt['to_date'])} sold against {fmt_num(_dt['goal'])} ({fmt_money(_dt['to_date_sales'])})", good=_dt['pct'] >= 100, prog=_dt['pct'] / 100))
 _sh = share('Nitro', 'Purebread 5th', '2026-11-16'); _n5 = now.get('Nitro Purebread E 5th', (0, 0))
 if '%' in _sh: hl.append(dict(key='nitro5', label='Nitro at Mount Pleasant', big=_sh.split(' ')[0], sub=f"of E 5th sales since the Nov 16 launch: {fmt_num(_n5[1])} Nitros, {fmt_money(_n5[0])}", good=True, prog=None))
-_cat = sorted([r for r in load('wins_public.json', wins) if r.get('area') == 'Marketing' and 'catering' in r.get('win', '').lower()], key=lambda r: r.get('week', ''), reverse=True)
-if _cat:
-    _m = re.search(r'\$\s?([\d,]+)', _cat[0]['win'])
-    hl.append(dict(key='catering', label='Catering', big=f"${_m.group(1)}" if _m else 'Win', sub=_cat[0]['win'], good=True, prog=None))
-_ig = sorted([r for r in load('wins_public.json', wins) if r.get('area') == 'Marketing' and 'instagram' in r.get('win', '').lower()], key=lambda r: r.get('week', ''), reverse=True)
-if _ig:
-    _m = re.search(r'views up (\d+)%', _ig[0]['win'], re.I)
-    hl.append(dict(key='instagram', label='Instagram', big=f"+{_m.group(1)}%" if _m else 'Win', sub=_ig[0]['win'], good=True, prog=None))
-_order = ['nitro5', 'drinks', 'whistler', 'instagram', 'catering']
+_best = sorted([r for r in rank if r['store'] != 'Purebread 5th' and r['vs_target_p'] is not None], key=lambda r: -r['vs_target_p'])
+if _best:
+    _b = _best[0]
+    hl.append(dict(key='store', label='Top store vs target: ' + _b['name'], big=fmt_spct(_b['vs_target_p']), sub=f"{fmt_money(_b['sales'])} against a {fmt_money(_b['target'])} target this week so far ({fmt_smoney(_b['vs_target_d'])}), transactions {fmt_spct(_b['txn_yoy_p'])} vs last year", good=_b['vs_target_p'] >= 0, prog=None))
+_order = ['nitro5', 'drinks', 'whistler', 'store', 'instagram']
 hl.sort(key=lambda h: _order.index(h['key']))
 hlh = ['<section class="sec"><h2>Sales highlights</h2><p class="lede">Five wins worth calling out this week.</p><div class="hls">']
 for i, h in enumerate(hl[:5]):
