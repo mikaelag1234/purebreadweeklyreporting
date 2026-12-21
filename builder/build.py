@@ -33,7 +33,9 @@ def pct(a, b): return r1((a - b) / b * 100) if b else None
 yesterday = add(TODAY, -1)
 this_monday = mon(TODAY)
 WK = this_monday if yesterday >= this_monday else add(this_monday, -7)
-THROUGH = min(add(WK, 6), yesterday)
+# After close on Sunday, pass --through-today so the week runs through today.
+LAST_DAY = TODAY if '--through-today' in sys.argv and D.date.fromisoformat(TODAY).weekday() == 6 else yesterday
+THROUGH = min(add(WK, 6), LAST_DAY)
 
 store_daily = load('store_daily.json')
 for r in store_daily: r['day'] = str(r['day'])[:10]
@@ -408,33 +410,70 @@ ncols = [('Store', 'store', 'text', None), ('Launch', 'launch', 'text', None), (
 cam.append(card('Nitro Salted Brown Butter Oat Latte', 'Purebread E 5th launched Nov 16 and shows what the drink is pulling. Whistler Village launched Tue Dec 15. Its goals: Goal 1, 200 Nitros a week (about 30 a day) by Dec 31, adding about $1,580 a week to the coffee bar for about $9,750 (+19% on the $8,174 weekly baseline). Goal 2, 300 a week (about 45 a day) by Jan 31, adding about $2,370 for about $10,540 (+29%). Baseline is average weekly Coffee and Specialty Beverages sales, Nov 16 to Dec 13; added sales assume about $7.90 a Nitro. Goal units spread each week\'s goal evenly by day.', table(ncols, nitro)))
 cam.append(card('Roasted Tomato Soup', 'Purebread E 5th only, starting Mon Dec 14. Goal units use the target of 30 a day (210 a week), with a floor of 20 and a stretch of 45 a day, set against P5\'s 48 sandwiches a day.', table(gcols, soup)))
 
-# Highlights tab: five headline wins
+# Highlights tab: sales wins for the week
 hl = []
-_ws = NITRO_STORES[1]
-_u = sum(r['units'] for r in tagged if r['campaign'] == 'Nitro' and r['store'] == _ws['store'] and r['week'] >= mon(_ws['launch']))
-_g = nitro_goal(_ws, _ws['launch'], yesterday)
-if _g: hl.append(dict(key='whistler', label='Nitro at Whistler Village', big=fmt_num(_u), sub=f"{round(_u / _g * 100)}% of goal since the Dec 15 launch ({fmt_num(_g)} goal through yesterday, 200 a week)", good=_u >= _g, prog=_u / _g))
 _dt = next((r for r in drinks if r.get('total')), None)
-if _dt and _dt['goal']: hl.append(dict(key='drinks', label='Holiday drinks', big=fmt_pct(_dt['pct']), sub=f"of the season goal: {fmt_num(_dt['to_date'])} sold against {fmt_num(_dt['goal'])} ({fmt_money(_dt['to_date_sales'])})", good=_dt['pct'] >= 100, prog=_dt['pct'] / 100))
+if _dt and _dt['goal']: hl.append(dict(key='drinks', label='Holiday drinks', big=fmt_pct(_dt['pct']), sub=f"of the season goal: {fmt_num(_dt['to_date'])} sold against {fmt_num(_dt['goal'])} ({fmt_money(_dt['to_date_sales'])}). Caramel Brulee Latte and Toasted Marshmallow Mocha", good=_dt['pct'] >= 100, prog=_dt['pct'] / 100))
 _sh = share('Nitro', 'Purebread 5th', '2026-11-16'); _n5 = now.get('Nitro Purebread E 5th', (0, 0))
 if '%' in _sh: hl.append(dict(key='nitro5', label='Nitro at Mount Pleasant', big=_sh.split(' ')[0], sub=f"of E 5th sales since the Nov 16 launch: {fmt_num(_n5[1])} Nitros, {fmt_money(_n5[0])}", good=True, prog=None))
-_best = sorted([r for r in rank if r['store'] != 'Purebread 5th' and r['vs_target_p'] is not None], key=lambda r: -r['vs_target_p'])
-if _best:
-    _b = _best[0]
-    hl.append(dict(key='store', label='Top store vs target: ' + _b['name'], big=fmt_spct(_b['vs_target_p']), sub=f"{fmt_money(_b['sales'])} against a {fmt_money(_b['target'])} target this week so far ({fmt_smoney(_b['vs_target_d'])}), transactions {fmt_spct(_b['txn_yoy_p'])} vs last year", good=_b['vs_target_p'] >= 0, prog=None))
-_ig = sorted([r for r in load('wins_public.json', wins) if r.get('area') == 'Marketing' and 'instagram' in r.get('win', '').lower()], key=lambda r: r.get('week', ''), reverse=True)
-if _ig:
-    _m = re.search(r'views up (\d+)%', _ig[0]['win'], re.I)
-    hl.append(dict(key='instagram', label='Instagram', big=f"+{_m.group(1)}%" if _m else 'Win', sub=_ig[0]['win'], good=True, prog=None))
-_order = ['nitro5', 'drinks', 'whistler', 'store', 'instagram']
+_NM = {'Purebread 5th': 'Mount Pleasant', 'Purebread Gastown': 'Hastings'}
+_nm = lambda st: _NM.get(st, st.replace('Purebread ', ''))
+_LWE, _LYE = add(LW, n - 1), add(LY, n - 1)
+def _by(a, b):
+    m = {}
+    for r in store_daily:
+        if a <= r['day'] <= b and r['store'] != 'Purebread 4th Ave':
+            x = m.setdefault(r['store'], [0.0, 0]); x[0] += r['net_sales']; x[1] += r['orders']
+    return m
+def _sum(a, b, f=None):
+    s_ = o_ = 0
+    for r in store_daily:
+        if a <= r['day'] <= b and (f is None or f(r['store'])): s_ += r['net_sales']; o_ += r['orders']
+    return s_, o_
+_tw, _lw, _ly = _by(WK, end), _by(LW, _LWE), _by(LY, _LYE)
+_st = list(_tw)
+_ts, _to = _sum(WK, end); _ls, _lo = _sum(LW, _LWE)
+if _ls:
+    _up = sum(1 for x in _st if x in _lw and _tw[x][0] > _lw[x][0])
+    _since = None
+    if add(WK, 6) == end:
+        w = add(WK, -7)
+        while w >= '2025-01-06':
+            if _sum(w, add(w, 6))[0] >= _ts: _since = w; break
+            w = add(w, -7)
+    hl.append(dict(key='week', label='Week over week, all stores', big=fmt_spct(pct(_ts, _ls)), sub=f"{fmt_money(_ts)} against {fmt_money(_ls)} last week ({fmt_smoney(_ts - _ls)}). {_up} of {len(_st)} stores grew and guest transactions were {fmt_spct(pct(_to, _lo))}" + (f". Our biggest week since the week of {short(_since)}" if _since and add(WK, -21) > _since else ''), good=_ts >= _ls, prog=None))
+_DN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+_bd = []
+for x in _st:
+    ds = [r for r in store_daily if r['store'] == x and WK <= r['day'] <= end]
+    if not ds: continue
+    b_ = max(ds, key=lambda r: r['net_sales'])
+    pr = sorted([r for r in store_daily if r['store'] == x and r['day'] < WK and r['net_sales'] >= b_['net_sales']], key=lambda r: r['day'], reverse=True)
+    gap = days_between(pr[0]['day'], b_['day']) if pr else 9999
+    if gap >= 42: _bd.append((x, b_, pr[0] if pr else None))
+for x, b_, pr in sorted(_bd, key=lambda t: -t[1]['net_sales'])[:2]:
+    hl.append(dict(key='bestday', label=f"{_nm(x)}: best day since {short(pr['day']) if pr else 'opening'}", big=fmt_money(b_['net_sales']), sub=f"{_DN[D.date.fromisoformat(b_['day']).weekday()]} sales" + (f", and the store finished the week {fmt_spct(pct(_tw[x][0], _lw[x][0]))} on last week" if x in _lw else ''), good=True, prog=None))
+_sat = add(WK, 5)
+if _sat <= end:
+    k = 0; d_ = _sat
+    while _sum(d_, d_, lambda st: st == 'Purebread 5th')[0] >= 10000: k += 1; d_ = add(d_, -7)
+    if k >= 3: hl.append(dict(key='p5sat', label='Mount Pleasant Saturdays', big=f'{k} in a row', sub=f"Saturdays over $10K, every week since {short(add(_sat, -7 * (k - 1)))}. This Saturday did {fmt_money(_sum(_sat, _sat, lambda st: st == 'Purebread 5th')[0])}", good=True, prog=None))
+_tu = sum(1 for x in _st if x in _lw and _lw[x][1] and _tw[x][1] and _tw[x][0] / _tw[x][1] > _lw[x][0] / _lw[x][1])
+if _tu >= len(_st) - 1 and _to and _lo:
+    hl.append(dict(key='ticket', label='Average ticket', big=(f'All {len(_st)} stores' if _tu == len(_st) else f'{_tu} of {len(_st)} stores'), sub=f"spent more per order than last week: ${_ts / _to:.2f} across all stores, up from ${_ls / _lo:.2f}", good=True, prog=None))
+_gr = sorted([x for x in _st if x not in ('Purebread 5th', 'Purebread Gastown') and x in _ly and _tw[x][0] > _ly[x][0] and _tw[x][1] > _ly[x][1]], key=lambda x: -pct(_tw[x][0], _ly[x][0]))
+if _gr:
+    x = _gr[0]
+    hl.append(dict(key='grow', label=f'{_nm(x)} growing on last year', big=fmt_spct(pct(_tw[x][0], _ly[x][0])), sub=f"sales ({fmt_money(_tw[x][0])}) with guest transactions {fmt_spct(pct(_tw[x][1], _ly[x][1]))}, against the same week last year", good=True, prog=None))
+_order = ['nitro5', 'drinks', 'week', 'bestday', 'p5sat', 'ticket', 'grow']
 hl.sort(key=lambda h: _order.index(h['key']))
-hlh = ['<section class="sec"><h2>Sales highlights</h2><p class="lede">Five wins worth calling out this week.</p><div class="hls">']
-for i, h in enumerate(hl[:5]):
+hlh = ['<section class="sec"><h2>Sales highlights</h2><p class="lede">Sales wins worth calling out this week, from Square.</p><div class="hls">']
+for i, h in enumerate(hl):
     bar = ''
     if h['prog'] is not None:
         mxv = max(1.25, h['prog'] * 1.05)
         bar = f'<div class="hl-bar"><i data-w="{min(h["prog"] / mxv, 1) * 100:.1f}"></i><em style="left:{100 / mxv:.1f}%"></em></div>'
-    hlh.append(f'<div class="hl{" hl-lead" if i == 0 else ""}{" hl-hit" if (h["prog"] or 0) >= 1 else ""}"><div class="hl-top"><span class="hl-n">{i + 1:02d}</span><span class="hl-l">{e(h["label"])}</span></div>'
+    hlh.append(f'<div class="hl{" hl-hit" if (h["prog"] or 0) >= 1 else ""}"><div class="hl-top"><span class="hl-n">{i + 1:02d}</span><span class="hl-l">{e(h["label"])}</span></div>'
                f'<div class="hl-big{"" if h["good"] else " down"}" data-count="{e(h["big"])}">{e(h["big"])}</div>{bar}<div class="hl-sub">{e(h["sub"])}</div></div>')
 hlh.append('</div></section>')
 
