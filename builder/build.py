@@ -422,6 +422,10 @@ _best = sorted([r for r in rank if r['store'] != 'Purebread 5th' and r['vs_targe
 if _best:
     _b = _best[0]
     hl.append(dict(key='store', label='Top store vs target: ' + _b['name'], big=fmt_spct(_b['vs_target_p']), sub=f"{fmt_money(_b['sales'])} against a {fmt_money(_b['target'])} target this week so far ({fmt_smoney(_b['vs_target_d'])}), transactions {fmt_spct(_b['txn_yoy_p'])} vs last year", good=_b['vs_target_p'] >= 0, prog=None))
+_ig = sorted([r for r in load('wins_public.json', wins) if r.get('area') == 'Marketing' and 'instagram' in r.get('win', '').lower()], key=lambda r: r.get('week', ''), reverse=True)
+if _ig:
+    _m = re.search(r'views up (\d+)%', _ig[0]['win'], re.I)
+    hl.append(dict(key='instagram', label='Instagram', big=f"+{_m.group(1)}%" if _m else 'Win', sub=_ig[0]['win'], good=True, prog=None))
 _order = ['nitro5', 'drinks', 'whistler', 'store', 'instagram']
 hl.sort(key=lambda h: _order.index(h['key']))
 hlh = ['<section class="sec"><h2>Sales highlights</h2><p class="lede">Five wins worth calling out this week.</p><div class="hls">']
