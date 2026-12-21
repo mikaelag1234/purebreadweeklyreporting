@@ -93,3 +93,12 @@ tr.ex td { color: var(--muted); font-style: italic; }
 .hl-hit .hl-bar i { background: var(--ok); }
 .hl-bar em { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #8a8374; }
 @media (prefers-reduced-motion: reduce) { .hl-bar i, .hl { transition: none; } }
+
+.tws { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 8px; }
+.tw { border-top: 3px solid var(--fg); padding-top: 10px; }
+.tw-h { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+.tw-c { color: var(--muted); font-weight: 400; font-size: 13px; }
+.tw ul { list-style: none; margin: 0; padding: 0; }
+.tw li { position: relative; padding: 10px 0 10px 18px; border-bottom: 1px solid var(--line); line-height: 1.45; display: grid; gap: 2px; }
+.tw li::before { content: ""; position: absolute; left: 0; top: 17px; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.tw-s { color: var(--muted); font-size: 13px; }

@@ -468,7 +468,7 @@ if _gr:
 _order = ['nitro5', 'drinks', 'week', 'bestday', 'p5sat', 'ticket', 'grow']
 hl.sort(key=lambda h: _order.index(h['key']))
 hlh = ['<section class="sec"><h2>Sales highlights</h2><p class="lede">Sales wins worth calling out this week, from Square.</p><div class="hls">']
-for i, h in enumerate(hl):
+for i, h in enumerate(hl):  # noqa
     bar = ''
     if h['prog'] is not None:
         mxv = max(1.25, h['prog'] * 1.05)
@@ -487,20 +487,25 @@ EX = {
                   [dict(item='Nitro launch at Whistler Village', store='Purebread Whistler Village', owner='Mikaela', due='2026-12-15', status='In progress', plan='Sampling Saturday and Sunday, creator visit Wednesday', impact='1,245 Nitro a week, about $9.8K')]),
 }
 def due(d): return short(d[:10]) if d and re.match(r'^\d{4}-\d{2}-\d{2}', d) else (d or '')
-win = []
-for team in ['Operations', 'Production', 'Marketing']:
-    has = any(r.get('area') == team for r in wins) or any(r.get('area') == team for r in actions)
-    w_ = [r for r in wins if r.get('area') == team and r.get('week') == WK] if has else EX[team][0]
-    a_ = [r for r in actions if r.get('area') == team and r.get('week') == WK] if has else EX[team][1]
-    ex = '<span class="extag">Example</span>' if not has else ''
-    trc = ' class="ex"' if not has else ''
-    win.append(f'<div class="team"><h3>{team}</h3><h4>Wins, week of {short(WK)}</h4>')
+# Team wins (Highlights tab) and action items (Action Items tab), from the weekly sheet
+_has = bool(wins) or bool(actions)
+tw_ = ['<section class="sec"><h2>Team wins</h2><p class="lede">What each team is celebrating this week, from the weekly wins and action items sheet.</p><div class="tws">']
+for team in ['Marketing', 'Production', 'Operations']:
+    w_ = [r for r in wins if r.get('area') == team and r.get('week') == WK] if _has else EX[team][0]
+    cnt = f'{len(w_)} win{"" if len(w_) == 1 else "s"}' if w_ else ''
+    tw_.append(f'<div class="tw"><div class="tw-h"><span>{team}</span><span class="tw-c">{cnt}</span></div>')
     if w_:
-        win.append('<div class="scroll"><table class="tt"><thead><tr><th>Win</th><th>Location</th></tr></thead><tbody>')
-        win += [f'<tr{trc}><td>{ex}{e(r.get("win",""))}</td><td class="nw">{e(r.get("store",""))}</td></tr>' for r in w_]
-        win.append('</tbody></table></div>')
-    else: win.append('<p class="empty">No wins in the sheet for this week.</p>')
-    win.append(f'<h4>Action items for the week of {short(add(WK, 7))}</h4>')
+        tw_.append('<ul>' + ''.join(f'<li><span>{e(r.get("win",""))}</span><span class="tw-s">{e(r.get("store",""))}</span></li>' for r in w_) + '</ul>')
+    else: tw_.append('<p class="empty">No wins in the sheet this week.</p>')
+    tw_.append('</div>')
+tw_.append('</div></section>')
+hlh += tw_
+win = []
+for team in ['Marketing', 'Production', 'Operations']:
+    a_ = [r for r in actions if r.get('area') == team and r.get('week') == WK] if _has else EX[team][1]
+    ex = '<span class="extag">Example</span>' if not _has else ''
+    trc = ' class="ex"' if not _has else ''
+    win.append(f'<div class="team"><h3>{team}</h3><h4>Action items for the week of {short(add(WK, 7))}</h4>')
     if a_:
         win.append('<div class="scroll"><table class="tt"><thead><tr><th>Initiative</th><th>Location</th><th>Owner</th><th>Due</th><th>Status</th><th>Next step</th><th>Expected impact</th></tr></thead><tbody>')
         win += [f'<tr{trc}><td>{ex}{e(r.get("item",""))}</td><td class="nw">{e(r.get("store",""))}</td><td class="nw">{e(r.get("owner",""))}</td><td class="nw">{e(due(r.get("due","")))}</td><td class="nw">{e(r.get("status",""))}</td><td>{e(r.get("plan",""))}</td><td>{e(r.get("impact",""))}</td></tr>' for r in a_]
@@ -516,7 +521,7 @@ page = f'''<!DOCTYPE html>
 <body><div class="pb">
 <header class="band"><div class="band-top"><img class="logo" src="data:image/png;base64,{logo}" alt="purebread."><span class="band-right">Head Office Weekly Reporting, FY 2026/27</span></div>
 <h1 class="hero">Week of {short(WK)}</h1><p class="hero-sub">{e(week_sub)}</p>
-<nav class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-tab="highlights">Highlights</button><button class="tab" role="tab" aria-selected="false" data-tab="weekly">Revenue/Labour</button><button class="tab" role="tab" aria-selected="false" data-tab="marketing">Ongoing Campaigns</button><button class="tab" role="tab" aria-selected="false" data-tab="actions">Wins and Actions</button></nav></header>
+<nav class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-tab="highlights">Highlights</button><button class="tab" role="tab" aria-selected="false" data-tab="weekly">Revenue/Labour</button><button class="tab" role="tab" aria-selected="false" data-tab="marketing">Ongoing Campaigns</button><button class="tab" role="tab" aria-selected="false" data-tab="actions">Action Items</button></nav></header>
 <main class="panel" id="highlights">{''.join(hlh)}</main>
 <main class="panel" id="weekly" hidden>{''.join(rev)}</main>
 <main class="panel" id="marketing" hidden>{''.join(cam)}</main>
