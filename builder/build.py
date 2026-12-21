@@ -465,7 +465,7 @@ _gr = sorted([x for x in _st if x not in ('Purebread 5th', 'Purebread Gastown') 
 if _gr:
     x = _gr[0]
     hl.append(dict(key='grow', label=f'{_nm(x)} growing on last year', big=fmt_spct(pct(_tw[x][0], _ly[x][0])), sub=f"sales ({fmt_money(_tw[x][0])}) with guest transactions {fmt_spct(pct(_tw[x][1], _ly[x][1]))}, against the same week last year", good=True, prog=None))
-hl.append(dict(key='holiday', label='Holiday program share of sales', big='13.6%', sub='$139,094 of $1,024,001 in net sales since Nov 16, all stores: Christmas 2026 food 7.3% ($74,694), specialty beverages including Nitro 6.3% ($64,400)', good=True, prog=None))
+hl.append(dict(key='holiday', label='Holiday program share of sales', big='About 14%', sub='$139,094 of $1,024,001 in net sales since Nov 16, all stores: Christmas 2026 food about 7.5% ($74,694), specialty beverages including Nitro about 6.5% ($64,400)', good=True, prog=None))
 _order = ['nitro5', 'drinks', 'holiday', 'week', 'bestday', 'p5sat', 'ticket', 'grow']
 hl.sort(key=lambda h: _order.index(h['key']))
 hlh = ['<section class="sec"><h2>Sales highlights</h2><p class="lede">Sales wins worth calling out this week, from Square.</p><div class="hls">']
